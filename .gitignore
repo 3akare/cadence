@@ -7,3 +7,9 @@
 *.o
 *.obj
 build/
+
+# Keep Android signing material local
+*.jks
+*.keystore
+*.p12
+key.properties
