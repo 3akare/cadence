@@ -1,21 +1,39 @@
-# Cadence
+# Cadence 0.2
 
-An offline voice keyboard for ARM64 phones running Android 11 or later. Choose English, Spanish, Italian or Portuguese manually. A take lasts up to two minutes.
+Offline voice typing for ARM64 Android phones. TinyASR runs on the phone. Choose English, Spanish, Italian or Portuguese. Each take lasts up to two minutes.
 
-## Try it
+## Floating mic on Android 13 and newer
 
-1. Open Cadence, grant microphone access, and enable Cadence in Android keyboard settings. Android gives keyboards privileged access to input. Keep Play Protect on and stop if it flags the build.
-2. Choose Cadence in the keyboard picker. Focus the practice field or a message box.
-3. Pick a language and tap **Start**. Wait for **Listening** before speaking. Tap **Stop**, review the result, then **Insert** or **Discard**. Scroll longer drafts to review them.
-4. Tap **Switch** to return to your usual keyboard.
+1. Open Cadence and grant microphone access. Read the disclosure before enabling **Cadence floating mic** in Android Accessibility. Keep Play Protect on. Stop if Android flags or blocks the app.
+2. Leave your usual keyboard selected. Tap a normal text field. Drag the mic above the keyboard to position it. Tap once and wait for **Listening**.
+3. Speak and tap **Review**. Scroll the preview to check it. Swipe the tool row to see more edits. Choose **Insert**, **Copy** or **Discard**. Turn off review in Setup for two-tap regular dictation. Recognized commands still require review.
+4. To edit existing text, select up to 8,000 characters in an editable field with the keyboard visible. Speak an editing command by itself. Check the result, then tap **Copy** to leave your text alone or **Replace** to update the selection. Some apps do not support selection access through Android's input API.
 
-Cadence replaces the active keyboard while in use. There is no floating overlay. Drafts are discarded when input ends or changes. The app asks for microphone permission alone, has no network permission, and stores the selected language and permission prompt state. It does not save audio or transcript history, query surrounding text or use the clipboard. Inserted text belongs to the receiving app. Field filtering relies on the type the receiving app reports. Avoid dictating secrets.
+## English editing commands
 
-## Implementation
+Finish your dictation with one of these phrases. Only the final transcript is checked. A recognized command is removed from the draft. The full text tab restores the underlying message.
 
+| Say | Result |
+| --- | --- |
+| Summarize my rant | Up to four key sentences in their original order |
+| Turn it into a list | Bullet points |
+| Turn this into a lettered list | A, B, C items |
+| Copy and correct the grammar | Preview basic spelling, agreement, punctuation and capitalization changes |
+
+For lists, pause between items or say “next item”. These are local rules. They can mishear instructions, split an item incorrectly or leave out important context. Keep review enabled if you want to check the result before insertion. The final output filter removes long dashes and repeated hyphens from all Cadence editor and clipboard writes. It preserves single hyphens. Other keyboards and receiving apps control any changes they make afterwards.
+
+## Voice keyboard fallback
+
+On Android 11 and newer you can enable the Cadence keyboard and choose it from the keyboard picker without granting Accessibility access. Tap **Start**, **Stop** and **Insert**. Dictation commands work on the spoken message. Selected text editing requires the floating mic. Tap **Switch** to return to your previous keyboard.
+
+## Privacy and implementation
+
+- The optional Accessibility service uses Android's editor connection to insert text. It checks field type and keyboard visibility. It requests the selection with zero characters on either side only for standalone editing commands and rechecks it before replacement. The app does not request the accessibility window tree, capture screenshots, subscribe to screen events or read your clipboard.
+- Android grants powerful access to keyboards and Accessibility services. Only enable services you trust. Cadence relies on the receiving app to label sensitive fields correctly. Avoid dictating secrets. Copy writes to the system clipboard, which may retain text. Inserted text belongs to the receiving app.
+- The APK has microphone permission and no internet permission. It stores preferences including language, mic position and review mode. It does not save audio or transcript history.
 - [Blood](https://github.com/anomalyco/blood) 0.0.28 compiles lib.blood into libcadence.so. It filters Android input types and renders TinyASR events, keeping revisions separate from confirmed words.
 - [TinyASR](https://github.com/dkaraush/tinyasr) runs speech recognition in Rust. The multilingual model and Silero voice activity detector ship in the APK. fetch.py pins source and model revisions and checks model digests.
-- android/bridge.c connects both libraries to Java. Voice.java implements Android InputMethodService, audio capture and explicit insertion. Setup.java hosts onboarding and a practice field.
+- android/bridge.c connects the libraries to Java. Recorder.java shares the audio pipeline between Floating.java and Voice.java. Draft.java implements commands and Output.java filters punctuation.
 
 ## Build on Linux x86-64
 

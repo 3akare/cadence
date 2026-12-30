@@ -5,5 +5,6 @@ curl -fsSL https://raw.githubusercontent.com/ggml-org/whisper.cpp/master/samples
 cargo build --manifest-path build/tinyasr/Cargo.toml --release --features c-api
 blood build cadence --emit cdylib --emit-header build/cadence.h -o build/libcadence.so
 clang -shared -fPIC -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" -Ibuild -Ibuild/tinyasr/include android/bridge.c build/tinyasr/target/release/libtinyasr.a -Lbuild -lcadence -lm -ldl -pthread -o build/libspeech.so
-java com.sun.tools.javac.Main -d build/test android/src/Engine.java tests/Smoke.java
+java com.sun.tools.javac.Main -d build/test android/src/{Engine,Draft,Output}.java tests/{Smoke,DraftTest}.java
+java -ea -cp build/test local.cadence.DraftTest
 LD_LIBRARY_PATH="$PWD/build:${LD_LIBRARY_PATH:-}" java -cp build/test local.cadence.Smoke

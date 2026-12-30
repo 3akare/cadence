@@ -1,0 +1,4 @@
+<resources>
+    <bool name="supports_float">false</bool>
+    <string name="float_description">Show a microphone above your keyboard and insert your dictation into the active text field. Cadence checks the editor type and keyboard visibility. Audio is processed offline. Standalone editing commands request selected text. Copy writes to the clipboard only when tapped.</string>
+</resources>
