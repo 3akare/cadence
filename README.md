@@ -1,5 +1,7 @@
 # Cadence 0.3
 
+[![Android build](https://github.com/3akare/cadence/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/3akare/cadence/actions/workflows/android.yml) · [Download signed APKs](https://github.com/3akare/cadence/releases)
+
 Offline voice typing for ARM64 Android phones. TinyASR runs on the phone. Choose English, Spanish, Italian or Portuguese. Each take lasts up to two minutes.
 
 ## Floating mic on Android 13 and newer
@@ -55,9 +57,21 @@ rustup target add aarch64-linux-android
 ./smoke.sh
 ```
 
-The build downloads dependencies and produces build/Cadence.apk. It signs with a local development key in ~/.android/cadence-debug.jks. Keep it private for updates. Use your own release signing process for distribution. The source archive excludes the key, dependencies and build outputs. OFFLINE=1 skips dependency fetching after the first build.
+The build downloads dependencies and produces build/Cadence.apk. It signs with a local development key in ~/.android/cadence-debug.jks. Keep it private for updates. The project prereleases use the original local development certificate. Builds made with a newly generated key cannot update those installs. The source archive excludes the key, dependencies and build outputs. OFFLINE=1 skips dependency fetching after the first build.
 
 Run blood check, blood lint and blood test independently for the Blood code. The Linux smoke test downloads the whisper.cpp JFK sample, opens all four language sessions and checks an English transcript through JNI. It does not exercise Android UI or microphone hardware.
+
+## CI and releases
+
+The Android workflow runs on pull requests, pushes to main, version tags and manual dispatches. It verifies the Blood toolchain digest, builds ARM64, checks signing and alignment, runs the native and Java tests and stores an unsigned aligned APK for 14 days. The temporary CI signing key stays on the runner. Only the tag draft job has write permission.
+
+For maintainers publishing a prerelease on Linux with GitHub CLI and jq installed, follow these steps.
+
+1. Increment Android versionCode and versionName, update the package version and push to main. Confirm the checks pass.
+2. Tag the tested commit with the Android versionName prefixed by v. For example, use `git tag v0.4` and `git push origin v0.4`.
+3. The successful tag run prepares a draft. Review the notes and use the numeric run ID from its Actions URL. On the machine with the original private key run `./release.sh v0.4 RUN_ID`. This checks the run, tag, package, version and signing certificate, uploads the signed APK and SHA-256 checksum, and publishes the prerelease.
+
+Keep a secure private backup of the original key. Never commit it. Verify a downloaded release with `sha256sum -c SHA256SUMS.txt` beside the APK.
 
 ## Phone checks still needed
 
