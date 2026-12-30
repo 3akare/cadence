@@ -18,7 +18,18 @@ gh release view "$tag" -R "$repo" --json isDraft,isPrerelease |
 
 dir=$(mktemp -d)
 trap 'rm -r -- "$dir"' EXIT
-gh run download "$run" -R "$repo" -n cadence-arm64-unsigned -D "$dir"
+if [[ -n ${3:-} ]]; then
+  # The GitHub UI or connector can supply the ZIP if CLI redirects fail.
+  digest=$(gh api "repos/$repo/actions/runs/$run/artifacts" |
+    jq -er '.artifacts[] | select(.name=="cadence-arm64-unsigned" and (.expired|not)) | .digest')
+  [[ $digest == "sha256:$(sha256sum < "$3" | cut -d' ' -f1)" ]] || {
+    echo "Archive does not match the GitHub Actions digest" >&2
+    exit 1
+  }
+  unzip -p "$3" aligned.apk > "$dir/aligned.apk"
+else
+  gh run download "$run" -R "$repo" -n cadence-arm64-unsigned -D "$dir"
+fi
 cd "$dir"
 apk="Cadence-${tag#v}.apk"
 "$bt/aapt" dump badging aligned.apk > badging.txt
