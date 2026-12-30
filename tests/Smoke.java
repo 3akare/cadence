@@ -18,6 +18,7 @@ public class Smoke {
         for (int i=3;i>=0;i--) {
             long s = Engine.start(m,i);
             if (s==0) throw new AssertionError("language "+i);
+            Engine.vocabulary(s,"Cadence\nTinyASR\nSão Paulo".getBytes(java.nio.charset.StandardCharsets.UTF_8));
             if (i==0) {
                 Engine e = new Engine();
                 long start=System.nanoTime();

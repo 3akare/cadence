@@ -54,7 +54,7 @@ public class Setup extends Activity {
             floating=s.button("",LIME,INK,v->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
             s.add(page,s.label("To show the mic, enable Cadence floating mic in Accessibility. This gives Cadence access to the active editor so it can insert text. Standalone editing commands request the selected text only. Cadence never reads the clipboard.",15,MUTED),12);
             s.add(page,floating,8);
-            s.add(page,s.label("Keep your usual keyboard selected. Tap the mic to speak or drag it to move it.",15,MUTED),8);
+            s.add(page,s.label("Keep your usual keyboard selected. Tap to start or hold until the mic grows, then speak. Release to finish or slide left while holding to cancel. Drag immediately to reposition.",15,MUTED),8);
             Switch review=new Switch(this);
             review.setText("Review before inserting");
             review.setTextColor(INK);
@@ -71,6 +71,21 @@ public class Setup extends Activity {
             });
             s.add(page,language,4);
         }
+        s.add(page,s.label("Personal vocabulary",21,INK),20);
+        s.add(page,s.label("Add names or uncommon terms to guide recognition. Saved on this phone only.",15,MUTED),4);
+        s.add(page,s.button("Edit vocabulary",WHITE,INK,v->{
+            EditText words=new EditText(this);
+            words.setHint("One name or term per line");
+            words.setMinLines(3);
+            words.setMaxLines(7);
+            words.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(1000)});
+            words.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE |
+                android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+            words.setText(prefs.getString("words",""));
+            new android.app.AlertDialog.Builder(this).setTitle("Personal vocabulary").setView(words)
+                .setNegativeButton("Cancel",null).setPositiveButton("Save",(dialog,which)->
+                    prefs.edit().putString("words",words.getText().toString().trim()).apply()).show();
+        }),8);
         s.add(page,s.label("English voice commands",21,INK),20);
         s.add(page,s.label("Finish with “summarize my rant”, “turn it into a list” or “turn it into a lettered list”. Review the result before inserting.",15,MUTED),4);
         if (supported) s.add(page,s.label("To edit existing text, select it, tap the floating mic and say “correct the grammar”. Review basic fixes, then tap Copy or Replace.",15,MUTED),6);
@@ -92,7 +107,7 @@ public class Setup extends Activity {
         test.setSaveEnabled(false);
         test.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         s.add(page,test,8);
-        s.add(page,s.label("Powered by TinyASR and Blood  ·  0.2",14,MUTED),12);
+        s.add(page,s.label("Powered by TinyASR and Blood  ·  0.3",14,MUTED),12);
         setContentView(scroll);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
     }

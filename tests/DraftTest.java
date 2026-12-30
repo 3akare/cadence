@@ -25,6 +25,9 @@ public class DraftTest {
         assert fix.mode==Draft.Mode.GRAMMAR && fix.original.isEmpty() && !fix.quickInsert(true,false);
         assert new Draft("she dont have teh tickets",fix.mode).current().equals("She doesn't have the tickets.");
         assert new Draft("we was late. i is sorry. fix my grammar",true).current().equals("We were late. I am sorry.");
+        assert new Draft("Um, I like, uh, this idea.",Draft.Mode.GRAMMAR).current().equals("I like this idea.");
+        assert new Draft("I like apples, pears and plums.",Draft.Mode.GRAMMAR).current().equals("I like apples, pears and plums.");
+        assert new Draft("Um",Draft.Mode.GRAMMAR).current().equals("Um");
         for (String dash:new String[]{"\u2013","\u2014","\u2015","\u2e3a","\u2e3b","\ufe58","--","&mdash;","&#8211;"}) {
             String safe=Output.clean("A "+dash+" B");
             assert safe.equals("A, B") : safe;

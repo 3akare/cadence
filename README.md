@@ -1,4 +1,4 @@
-# Cadence 0.2
+# Cadence 0.3
 
 Offline voice typing for ARM64 Android phones. TinyASR runs on the phone. Choose English, Spanish, Italian or Portuguese. Each take lasts up to two minutes.
 
@@ -9,6 +9,12 @@ Offline voice typing for ARM64 Android phones. TinyASR runs on the phone. Choose
 3. Speak and tap **Review**. Scroll the preview to check it. Swipe the tool row to see more edits. Choose **Insert**, **Copy** or **Discard**. Turn off review in Setup for two-tap regular dictation. Recognized commands still require review.
 4. To edit existing text, select up to 8,000 characters in an editable field with the keyboard visible. Speak an editing command by itself. Check the result, then tap **Copy** to leave your text alone or **Replace** to update the selection. Some apps do not support selection access through Android's input API.
 
+### Hold to talk
+
+Hold the mic still for 300 ms and wait for it to grow. Speak, then release to finish. Slide left while holding to cancel. Move the mic immediately after touching it to reposition it instead. Review is on by default. With review off, release inserts ordinary dictation. Recognized editing commands always require review.
+
+In Setup, choose **Edit vocabulary** and enter one unusual name or term per line. These hints are stored on the phone and passed to TinyASR when a session starts. They can guide recognition but do not force spelling. Save an empty list to clear them.
+
 ## English editing commands
 
 Finish your dictation with one of these phrases. Only the final transcript is checked. A recognized command is removed from the draft. The full text tab restores the underlying message.
@@ -18,7 +24,7 @@ Finish your dictation with one of these phrases. Only the final transcript is ch
 | Summarize my rant | Up to four key sentences in their original order |
 | Turn it into a list | Bullet points |
 | Turn this into a lettered list | A, B, C items |
-| Copy and correct the grammar | Preview basic spelling, agreement, punctuation and capitalization changes |
+| Copy and correct the grammar | Preview basic spelling, agreement, punctuation and capitalization changes and remove isolated filler sounds such as “um” |
 
 For lists, pause between items or say “next item”. These are local rules. They can mishear instructions, split an item incorrectly or leave out important context. Keep review enabled if you want to check the result before insertion. The final output filter removes long dashes and repeated hyphens from all Cadence editor and clipboard writes. It preserves single hyphens. Other keyboards and receiving apps control any changes they make afterwards.
 
@@ -30,10 +36,14 @@ On Android 11 and newer you can enable the Cadence keyboard and choose it from t
 
 - The optional Accessibility service uses Android's editor connection to insert text. It checks field type and keyboard visibility. It requests the selection with zero characters on either side only for standalone editing commands and rechecks it before replacement. The app does not request the accessibility window tree, capture screenshots, subscribe to screen events or read your clipboard.
 - Android grants powerful access to keyboards and Accessibility services. Only enable services you trust. Cadence relies on the receiving app to label sensitive fields correctly. Avoid dictating secrets. Copy writes to the system clipboard, which may retain text. Inserted text belongs to the receiving app.
-- The APK has microphone permission and no internet permission. It stores preferences including language, mic position and review mode. It does not save audio or transcript history.
+- The APK has microphone permission and no internet permission. It stores preferences including personal vocabulary, language, mic position and review mode. It does not save audio or transcript history.
 - [Blood](https://github.com/anomalyco/blood) 0.0.28 compiles lib.blood into libcadence.so. It filters Android input types and renders TinyASR events, keeping revisions separate from confirmed words.
 - [TinyASR](https://github.com/dkaraush/tinyasr) runs speech recognition in Rust. The multilingual model and Silero voice activity detector ship in the APK. fetch.py pins source and model revisions and checks model digests.
 - android/bridge.c connects the libraries to Java. Recorder.java shares the audio pipeline between Floating.java and Voice.java. Draft.java implements commands and Output.java filters punctuation.
+
+## Recording and memory
+
+Both input modes share one native model. The decoder releases it after 60 idle seconds. Capture runs independently while the model loads. A bounded queue holds up to ten seconds of 16 kHz mono audio in memory. If the decoder falls too far behind, the take fails instead of inserting incomplete text. The queue is never saved to disk.
 
 ## Build on Linux x86-64
 

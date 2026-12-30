@@ -96,7 +96,11 @@ final class Draft {
     }
     // Deliberately conservative, local English edits. Preview before applying.
     private static String grammar(String text) {
-        String s=text.trim().replaceAll("[ \\t]+"," ").replaceAll(" +([,.;?!])","$1")
+        // Only drop isolated hesitation sounds. Keep meaningful words such
+        // as "like", and preserve the full text for comparison.
+        String clean=text.trim().replaceAll("(?i)(?:^|,?[ \\t]+)(?:um+|uh+|erm+)(?=[, \\t]|$),?"," ").trim();
+        if (clean.isEmpty()) return text;
+        String s=clean.replaceAll("[ \\t]+"," ").replaceAll(" +([,.;?!])","$1")
             .replaceAll("(?i)\\bi\\b","I").replaceAll("(?i)\\bim\\b","I'm")
             .replaceAll("(?i)\\b(don|doesn|didn|isn|aren|wasn|weren|couldn|wouldn|shouldn|haven|hasn|can)t\\b","$1't")
             .replaceAll("(?i)\\b(he|she|it) (?:are|am)\\b","$1 is")

@@ -29,7 +29,7 @@ public final class Floating extends AccessibilityService implements Recorder.Lis
     private Button done;
     private Draft draft;
     private Selection selected;
-    private boolean explicitDone, connected;
+    private boolean explicitDone, connected, holding;
     private int language;
     private String error;
     private final Runnable check=this::refresh;
@@ -88,10 +88,11 @@ public final class Floating extends AccessibilityService implements Recorder.Lis
         if (!eligible()) { clear(); return; }
         if (!available()) clear();
         else if (overlay==null) render();
-        else if (!dragging) position();
-        main.postDelayed(check,overlay==null?450:220);
+        else if (!dragging && !holding) position();
+        main.postDelayed(check,recorder.running()?220:overlay==null?750:450);
     }
     private void remove() {
+        holding=false;
         if (overlay!=null) wm.removeViewImmediate(overlay);
         dragging=false;
         overlay=null;
@@ -160,6 +161,13 @@ public final class Floating extends AccessibilityService implements Recorder.Lis
         reset();
     }
     @Override public void preview(String live) {
+        if (holding && overlay instanceof ImageButton && live.equals("Listening…")) {
+            overlay.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            overlay.setContentDescription("Listening. Release to finish or slide left to cancel");
+            overlay.setScaleX(1.12f);
+            overlay.setScaleY(1.12f);
+            return;
+        }
         if (transcript==null) return;
         transcript.setText(Output.clean(live));
         transcript.post(()->{
@@ -189,7 +197,7 @@ public final class Floating extends AccessibilityService implements Recorder.Lis
         int size=style.dp(54);
         if (idle) {
             ImageButton mic=new ImageButton(this);
-            mic.setContentDescription("Start Cadence dictation");
+            mic.setContentDescription("Tap or hold to dictate");
             mic.setImageResource(R.drawable.mic);
             GradientDrawable bg=style.box(INK);
             bg.setShape(GradientDrawable.OVAL);
@@ -237,6 +245,11 @@ public final class Floating extends AccessibilityService implements Recorder.Lis
                     done.setText("Finishing…");
                     recorder.stop();
                 });
+                if (explicitDone) {
+                    done.setEnabled(false);
+                    done.setText("Finishing…");
+                    transcript.setText("Finishing dictation…");
+                }
             } else if (draft!=null) {
                 action(row,"Copy",false,v->copy());
                 action(row,selected==null?"Insert":"Replace",true,v->insert());
@@ -288,14 +301,34 @@ public final class Floating extends AccessibilityService implements Recorder.Lis
         private float x,y;
         private int left,top;
         private boolean moved;
+        private View target;
+        private final Runnable hold=()->{
+            if (target==null || target!=overlay || moved || recorder.running() || !available()) return;
+            holding=true;
+            language=prefs.getInt("language",0);
+            GradientDrawable bg=style.box(0xffa12d38);
+            bg.setShape(GradientDrawable.OVAL);
+            bg.setStroke(style.dp(3),WHITE);
+            target.setBackground(bg);
+            recorder.start(language);
+        };
         public boolean onTouch(View v,MotionEvent event) {
             float dx=event.getRawX()-x,dy=event.getRawY()-y;
             switch(event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     x=event.getRawX(); y=event.getRawY();
                     left=params.x; top=params.y; moved=false;
+                    target=v;
+                    main.postDelayed(hold,300);
                     break;
                 case MotionEvent.ACTION_MOVE:
+                    if (holding) {
+                        if (dx < -style.dp(62)) {
+                            v.performHapticFeedback(HapticFeedbackConstants.REJECT);
+                            reset();
+                        }
+                        return true;
+                    }
                     if (Math.hypot(dx,dy)>ViewConfiguration.get(Floating.this).getScaledTouchSlop()) moved=true;
                     if (moved) {
                         params.x=Math.max(minX,Math.min(maxX,left+(int)dx));
@@ -305,12 +338,25 @@ public final class Floating extends AccessibilityService implements Recorder.Lis
                     }
                     break;
                 case MotionEvent.ACTION_UP:
+                    main.removeCallbacks(hold);
+                    target=null;
+                    if (holding) {
+                        holding=false;
+                        if (dx < -style.dp(62) || !available()) { reset(); return true; }
+                        explicitDone=true;
+                        recorder.stop();
+                        render();
+                        return true;
+                    }
                     dragging=false;
                     if (!moved) v.performClick();
                     else prefs.edit().putFloat("x",(params.x-minX)/(float)Math.max(1,maxX-minX))
                         .putFloat("y",(params.y-minY)/(float)Math.max(1,maxY-minY)).apply();
                     break;
                 case MotionEvent.ACTION_CANCEL:
+                    main.removeCallbacks(hold);
+                    target=null;
+                    if (holding) reset();
                     dragging=false;
                     break;
             }

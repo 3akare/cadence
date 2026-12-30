@@ -24,6 +24,14 @@ JNIEXPORT jlong JNICALL JNI(start)(JNIEnv *env, jclass cls, jlong model, jint la
     if (language < 0 || language > 3) return 0;
     return (jlong)tinyasr_session_new((tinyasr_models *)model, languages[language], NULL, 4, 0, NULL, 0);
 }
+JNIEXPORT void JNICALL JNI(vocabulary)(JNIEnv *env, jclass cls, jlong session, jbyteArray words) {
+    char utf8[4097];
+    jsize n = (*env)->GetArrayLength(env, words);
+    if (n <= 0 || n >= sizeof utf8) return;
+    (*env)->GetByteArrayRegion(env,words,0,n,(jbyte *)utf8);
+    utf8[n]=0;
+    tinyasr_session_set_context((tinyasr_session *)session,utf8,NULL,NULL,0);
+}
 JNIEXPORT void JNICALL JNI(close)(JNIEnv *env, jclass cls, jlong session) {
     tinyasr_session_free((tinyasr_session *)session);
 }
