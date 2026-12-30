@@ -1,0 +1,82 @@
+namespace cadence
+
+// Android InputType class and variation. Allow only general prose fields.
+@export("cadence_allowed")
+pub fn allowed(input: u32) -> bool {
+    if (input & 15) != 1 { return false }
+    let variation = input & 4080
+    variation == 0 || variation == 48 || variation == 64 || variation == 80 || variation == 176
+}
+
+priv fn append_words(mut result: str, items: std.json.Cursor) fails { std.json.Bad } {
+    let words = items
+    while words.next_elem()? is .Some(word) {
+        let token = word.field("text")?.as_str()?.trim()
+        if token.is_empty() { continue }
+        if !result.is_empty() && !word.bool_or("join", false)? && !".,!?;:%)]".contains(token) && !token.starts_with("'") {
+            result.push(" ")
+        }
+        result.push(token)
+    }
+}
+
+// TinyASR sends committed words and a revisable hypothesis separately.
+// Only the last partial in a batch is current. Never insert partials.
+priv fn render(data: [u8], preview: bool) -> str fails { std.json.Bad } {
+    let events = std.json.Cursor.new(data)
+    let result = ""
+    while events.next_elem()? is .Some(event) {
+        let kind = event.field("type")?.as_str()?
+        if kind == "commit" {
+            if preview {
+                result = ""
+            } else {
+                append_words(mut result, event.field("words")?)?
+            }
+        } else if preview && kind == "partial" {
+            result = ""
+            append_words(mut result, event.field("open")?)?
+            append_words(mut result, event.field("tail")?)?
+        }
+    }
+    result
+}
+
+@export("cadence_render")
+pub fn decode(data: [u8], preview: bool, mut out: [u8]) -> i32 {
+    let result = render(data, preview) catch { std.json.Bad { .. } => return -1 }
+    if result.len() > out.len() { return -1 }
+    for i in 0..result.len() { out[i] = result.byte(i) }
+    result.len().to_i32()
+}
+
+test "allows prose including multiline but refuses passwords and non-text" {
+    assert allowed(1)
+    assert allowed(131073)
+    assert !allowed(0)
+    assert !allowed(129)
+    assert !allowed(145)
+    assert !allowed(225)
+    assert !allowed(2)
+    assert !allowed(3)
+    assert !allowed(4)
+}
+
+test "revisions never become committed text" {
+    let data = std.bytes.of_str(r#"[{"type":"partial","open":[],"tail":[{"text":"old"}]},{"type":"commit","words":[{"text":"Hi"},{"text":"!"}]},{"type":"partial","open":[{"text":"São"}],"tail":[{"text":"Paulo"}]}]"#)
+    assert render(data, false)? == "Hi!"
+    assert render(data, true)? == "São Paulo"
+}
+
+test "malformed event and short output buffer fail without a draft" {
+    let out: Vec<u8> = Vec.filled(2, 0)
+    assert decode(std.bytes.of_str("["), false, mut out.items.slice_mut(0, 2)) == -1
+    let data = std.bytes.of_str(r#"[{"type":"commit","words":[{"text":"long"}]}]"#)
+    assert decode(data, false, mut out.items.slice_mut(0, 2)) == -1
+}
+
+test "join markers and separate commits" {
+    let data = std.bytes.of_str(r#"[{"type":"commit","words":[{"text":"air"},{"text":"port","join":true}]},{"type":"commit","words":[{"text":"road"}]}]"#)
+    assert render(data, false)? == "airport road"
+    assert render(data, true)? == ""
+}

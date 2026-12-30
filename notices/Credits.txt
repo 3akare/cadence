@@ -1,0 +1,6 @@
+TinyASR by Telegram, from https://github.com/dkaraush/tinyasr
+Model from https://huggingface.co/TelegramMessenger/TinyASR
+Apache License 2.0
+Silero VAD from https://github.com/snakers4/silero-vad (MIT)
+Blood runtime from https://github.com/anomalyco/blood (MIT)
+Rust standard library (MIT or Apache License 2.0)
